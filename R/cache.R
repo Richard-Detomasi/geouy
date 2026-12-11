@@ -271,10 +271,15 @@ inventario <- function(carpeta = carpeta_cache()) {
 #    parciales, datos que ninguna ficha nombra, fichas sin datos o que no se
 #    pueden leer. Solo los de mas de un dia, para no sacarle el archivo a otra
 #    sesion que este guardando en este momento.
-#
-# Una copia vencida no se saca: es el respaldo para cuando el servidor no
-# responde, y el dia que hace falta puede ser la unica que queda.
+#  - Las copias guardadas hace mas de 90 dias, o de los dias de
+#    geouy.cache_days si son mas. Vencida, una copia queda de respaldo para
+#    cuando el servidor no responde, pero no para siempre: una capa que se
+#    pidio una vez y no se volvio a pedir quedaria en la carpeta del usuario
+#    sin fecha de salida. Con Inf no se saca nunca, que es lo que eligio el
+#    usuario. El limite no puede ser menor que los dias en que la copia vale,
+#    porque la poda corre antes de leerla: la sacaria cuando todavia sirve.
 podar_cache <- function(carpeta = carpeta_cache()) {
+  limite <- max(90, opcion_dias())
   # La lista de archivos se toma antes que el inventario: lo que otra sesion
   # guarde despues de este punto no esta en la lista, y no se toca.
   todos <- list.files(carpeta, pattern = patron_cache, full.names = TRUE)
@@ -288,18 +293,27 @@ podar_cache <- function(carpeta = carpeta_cache()) {
     # sacarla seria vaciar la cache por un tropiezo al leer un archivo.
     is.na(huella) || identical(copias$huella[i], huella)
   }, logical(1))
-  for (i in which(!al_dia)) {
+  dias <- as.numeric(difftime(Sys.time(), copias$saved, units = "days"))
+  vieja <- !is.na(dias) & dias > limite
+  sacadas <- character()
+  for (i in which(!al_dia | vieja)) {
     # Se vuelve a leer la ficha: si otra sesion acaba de guardar ahi una copia
-    # buena, ya no es la que se habia visto.
+    # buena, ya no es la que se habia visto. Una que estaba al dia y se saca
+    # por vieja tiene que seguir con la misma fecha: si otra sesion la
+    # renovo, se queda.
     ahora <- leer_ficha(copias$ficha[i])
-    if (is.null(ahora) || identical(ahora[["huella"]], copias$huella[i])) {
+    misma <- is.null(ahora) ||
+      (identical(ahora[["huella"]], copias$huella[i]) &&
+         (!al_dia[i] || identical(fecha_ficha(ahora), copias$saved[i])))
+    if (misma) {
       borrar(c(copias$file[i], copias$ficha[i]))
+      sacadas <- c(sacadas, copias$capa[i])
     }
   }
   sueltos <- setdiff(todos, c(copias$file[al_dia], copias$ficha[al_dia]))
   edad <- as.numeric(difftime(Sys.time(), file.mtime(sueltos), units = "days"))
   borrar(sueltos[!is.na(edad) & edad > 1])
-  invisible(copias$capa[!al_dia])
+  invisible(sacadas)
 }
 
 # La poda corre al guardar, y ademas la primera vez que se usa cada carpeta en
@@ -385,9 +399,11 @@ cargar_con_cache <- function(x, bajar, refresh = FALSE) {
 #'   The list comes from the records saved next to the data, without opening
 #'   the data: \code{load_geouy()} checks a copy when it is about to use it.
 #'   Copies of layers that are no longer in \code{\link{metadata}}, or that
-#'   are defined there in a different way than when they were saved, are
-#'   deleted the first time the cache is used in a session and every time a
-#'   layer is saved.
+#'   are defined there in a different way than when they were saved, and
+#'   copies saved more than 90 days ago, or more than the days in
+#'   \code{options(geouy.cache_days = )} if that is more (never with
+#'   \code{Inf}), are deleted the first time the cache is used in a session
+#'   and every time a layer is saved.
 #' @return \code{cache_geouy()} returns a data frame with one row per saved
 #'   layer: its name (\code{capa}), when it was saved (\code{saved}), its
 #'   number of features (\code{rows}), the size of the file in MB

@@ -660,6 +660,59 @@ test_that("las copias de capas que ya no estan en el metadata se sacan al guarda
   expect_length(list.files(p$carpeta), 2)
 })
 
+test_that("la poda saca las copias guardadas hace mas de 90 dias, o de los dias de la opcion si son mas", {
+  p <- cache_de_prueba()
+  on.exit(p$cerrar(), add = TRUE)
+  bajar_falsa()
+  load_geouy("Secciones", cache = TRUE)
+  load_geouy("Peajes", cache = TRUE)
+  # Vencidas las dos, pero una dentro de los 90 dias: esa queda de respaldo.
+  envejecer("Secciones", 89)
+  envejecer("Peajes", 91)
+  podar_cache()
+  expect_equal(inventario()$capa, "Secciones")
+  expect_length(list.files(p$carpeta), 2)
+  # Con mas dias en la opcion, el limite son esos dias.
+  options(geouy.cache_days = 120)
+  envejecer("Secciones", 100)
+  podar_cache()
+  expect_equal(inventario()$capa, "Secciones")
+  envejecer("Secciones", 121)
+  podar_cache()
+  expect_equal(nrow(inventario()), 0)
+  # Con Inf la copia vale siempre, y no se saca nunca.
+  options(geouy.cache_days = Inf)
+  load_geouy("Secciones", cache = TRUE)
+  envejecer("Secciones", 4000)
+  podar_cache()
+  expect_equal(inventario()$capa, "Secciones")
+  # Con 0 la copia no vale nunca sin bajar la capa, pero el respaldo dura 90.
+  options(geouy.cache_days = 0)
+  envejecer("Secciones", 89)
+  podar_cache()
+  expect_equal(inventario()$capa, "Secciones")
+  envejecer("Secciones", 91)
+  podar_cache()
+  expect_equal(nrow(inventario()), 0)
+})
+
+test_that("una copia vencida sirve de respaldo hasta que la poda la saca", {
+  p <- cache_de_prueba()
+  on.exit(p$cerrar(), add = TRUE)
+  bajar_falsa()
+  load_geouy("Secciones", cache = TRUE)
+  envejecer("Secciones", 89)
+  no_se_puede_bajar()
+  expect_warning(a <- load_geouy("Secciones", cache = TRUE), "copy saved on")
+  expect_equal(nrow(a), 2)
+  # La poda corre al guardar otra capa: pasados los 90 dias ya no hay respaldo.
+  envejecer("Secciones", 91)
+  bajar_falsa()
+  load_geouy("Peajes", cache = TRUE)
+  no_se_puede_bajar()
+  expect_error(load_geouy("Secciones", cache = TRUE), "Could not read the layer from")
+})
+
 test_that("la primera vez que se usa una carpeta en la sesion tambien se poda", {
   p <- cache_de_prueba()
   on.exit(p$cerrar(), add = TRUE)

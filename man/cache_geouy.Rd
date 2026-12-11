@@ -37,9 +37,11 @@ The copies are in the cache folder of the user that R assigns to
   The list comes from the records saved next to the data, without opening
   the data: \code{load_geouy()} checks a copy when it is about to use it.
   Copies of layers that are no longer in \code{\link{metadata}}, or that
-  are defined there in a different way than when they were saved, are
-  deleted the first time the cache is used in a session and every time a
-  layer is saved.
+  are defined there in a different way than when they were saved, and
+  copies saved more than 90 days ago, or more than the days in
+  \code{options(geouy.cache_days = )} if that is more (never with
+  \code{Inf}), are deleted the first time the cache is used in a session
+  and every time a layer is saved.
 }
 \examples{
 # A folder of the session, so that the example leaves nothing behind

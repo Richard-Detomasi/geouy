@@ -77,7 +77,10 @@ Reading a layer from a web service, or downloading its zip file, is
   message says when it was saved. \code{options(geouy.cache_days = )}
   changes the number of days, and with \code{Inf} the copy never expires.
   After that, the layer is downloaded again and the copy is replaced; if
-  the download fails, the old copy is used, with a warning. A copy is only
+  the download fails, the old copy is used, with a warning. An expired copy
+  is kept for that purpose until it is 90 days old, or as many days as
+  \code{geouy.cache_days} if that is more, and then deleted; with
+  \code{Inf} it is never deleted. A copy is only
   used if \code{\link{metadata}} defines the layer as when it was saved
   (its address, CRS, encoding and declared columns), and if the checksum of
   its data is the one recorded when it was saved.

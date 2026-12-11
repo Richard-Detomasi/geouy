@@ -126,8 +126,10 @@ descarga_o_falla <- function(expr, capa, url, accion = "read", intentos = 1L) {
 #'   \code{crs} and \code{make_valid} apply to the copy as they do to the
 #'   downloaded layer. A layer made of several, such as \code{Calles}, is saved
 #'   already joined. A layer that comes back without features, or with one of
-#'   its parts empty, is not saved, and if the copy cannot be saved a warning
-#'   says so and the layer is returned anyway.
+#'   its parts empty, is not saved: if there is a saved copy, it counts as a
+#'   failed download (see below); if there is none, it is returned as it came.
+#'   If the copy cannot be saved, a warning says so and the layer is returned
+#'   anyway.
 #'
 #'   While the copy is less than 30 days old, \code{load_geouy()} reads it
 #'   instead of asking the server, also without an internet connection, and a

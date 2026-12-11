@@ -185,6 +185,24 @@ datos_copia <- function(x, ficha) {
   if (inherits(datos, "sf")) datos else NULL
 }
 
+# Por que lo que se bajo no sirve para guardarlo, o NULL si sirve. Una capa
+# sin filas puede ser un servicio que contesto vacio por un rato: guardarla
+# dejaria ese rato fijo por un mes. Lo mismo si es una capa que junta varias y
+# una de sus partes vino vacia; unir_capas() anota en la columna capa de que
+# parte sale cada fila. cargar_con_cache() lo trata como una descarga que
+# fallo.
+no_sirve <- function(a, x) {
+  if (!inherits(a, "sf")) return("The server did not answer with a layer.")
+  if (!nrow(a)) return("The server answered with no features.")
+  partes <- partes_de(x)
+  faltan <- setdiff(partes$capa, a[["capa"]])
+  if (length(faltan)) {
+    cuales <- if (length(faltan) > 1) "parts" else "part"
+    return(glue::glue("The server answered without the {cuales} {enumerar(faltan)} of the layer."))
+  }
+  NULL
+}
+
 # Guarda la copia de una capa recien bajada. Nunca corta la carga: si no se
 # puede guardar -la carpeta no se puede crear, no hay lugar-, avisa con un
 # warning y la capa se devuelve igual.
@@ -196,13 +214,7 @@ datos_copia <- function(x, ficha) {
 # version a la otra. Si algo falla antes de ese ultimo paso, la copia anterior
 # queda entera y sigue sirviendo de respaldo.
 guardar_copia <- function(a, x) {
-  # Una capa sin filas puede ser un servicio que contesto vacio por un rato:
-  # guardarla dejaria ese rato fijo por un mes. Lo mismo si es una capa que
-  # junta varias y una de sus partes vino vacia; unir_capas() anota en la
-  # columna capa de que parte sale cada fila.
-  if (!inherits(a, "sf") || !nrow(a)) return(invisible(FALSE))
-  partes <- partes_de(x)
-  if (nrow(partes) && !all(partes$capa %in% a[["capa"]])) return(invisible(FALSE))
+  if (!is.null(no_sirve(a, x))) return(invisible(FALSE))
   carpeta <- carpeta_cache()
   ficha_final <- archivo_ficha(x$capa, carpeta)
   parciales <- paste0(c(datos_de(ficha_final, "nueva"), ficha_final),
@@ -361,11 +373,21 @@ podar_una_vez <- function(carpeta = carpeta_cache()) {
 #  - refresh = TRUE: se baja siempre. Si no se puede, es un error y la copia
 #    queda como estaba: quien pide datos nuevos no tiene que recibir los
 #    viejos con un aviso que se puede pasar por alto.
+#
+# Lo que vuelve vacio, sin una de sus partes o sin ser una capa (no_sirve())
+# cuenta como una descarga que fallo, cuando hay una copia que lo reemplace: se
+# devolvia como bueno, y la copia que si servia quedaba sin usar. Sin copia,
+# vuelve lo que vino, igual que sin cache.
 cargar_con_cache <- function(x, bajar, refresh = FALSE) {
   dias <- opcion_dias()
   podar_una_vez()
   if (isTRUE(refresh)) {
     a <- bajar()
+    motivo <- no_sirve(a, x)
+    if (!is.null(motivo) && !is.null(ficha_copia(x))) {
+      stop(glue::glue("The layer '{x$capa}' could not be downloaded again, so its ",
+                      "copy is kept as it was.\n{motivo}"), call. = FALSE)
+    }
     guardar_copia(a, x)
     return(a)
   }
@@ -380,7 +402,8 @@ cargar_con_cache <- function(x, bajar, refresh = FALSE) {
     ficha <- NULL
   }
   a <- tryCatch(bajar(), error = function(e) e)
-  if (!inherits(a, "error")) {
+  motivo <- if (inherits(a, "error")) conditionMessage(a) else no_sirve(a, x)
+  if (is.null(motivo)) {
     guardar_copia(a, x)
     return(a)
   }
@@ -388,12 +411,13 @@ cargar_con_cache <- function(x, bajar, refresh = FALSE) {
     datos <- datos_copia(x, ficha)
     if (!is.null(datos)) {
       warning(glue::glue("The layer '{x$capa}' could not be downloaded, so the copy ",
-                         "saved on {dia_local(ficha)} is used.\n{conditionMessage(a)}"),
+                         "saved on {dia_local(ficha)} is used.\n{motivo}"),
               call. = FALSE)
       return(datos)
     }
   }
-  stop(a)
+  if (inherits(a, "error")) stop(a)
+  a
 }
 
 #' Copies of Layers Saved by load_geouy()

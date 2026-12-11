@@ -466,6 +466,60 @@ test_that("una capa que junta varias no se guarda si una de sus partes vino vaci
   expect_equal(cache_geouy()$capa, "Calles")
 })
 
+test_that("una respuesta vacia o incompleta cuenta como una descarga que fallo", {
+  p <- cache_de_prueba()
+  on.exit(p$cerrar(), add = TRUE)
+  bajar_falsa()
+  load_geouy("Secciones", cache = TRUE)
+  envejecer("Secciones", 31)
+  antes <- archivos_de("Secciones")
+  avisos <- character()
+  junta <- function(w) {
+    avisos <<- c(avisos, conditionMessage(w))
+    invokeRestart("muffleWarning")
+  }
+  # Vacia: con una copia vieja se usa la copia, y el aviso dice por que.
+  bajar_falsa(capa_chica()[0, ])
+  a <- withCallingHandlers(load_geouy("Secciones", cache = TRUE), warning = junta)
+  expect_equal(nrow(a), 2)
+  expect_length(avisos, 1)
+  expect_match(avisos, "'Secciones' could not be downloaded, so the copy saved on [0-9-]+ is used")
+  expect_match(avisos, "no features", fixed = TRUE)
+  # Con refresh = TRUE es un error, y la copia queda como estaba.
+  expect_error(load_geouy("Secciones", cache = TRUE, refresh = TRUE), "no features")
+  expect_identical(archivos_de("Secciones"), antes)
+  # Algo que no es una capa, lo mismo.
+  bajar_falsa(data.frame(codigo = 1:2))
+  avisos <- character()
+  a <- withCallingHandlers(load_geouy("Secciones", cache = TRUE), warning = junta)
+  expect_s3_class(a, "sf")
+  expect_match(avisos, "did not answer with a layer", fixed = TRUE)
+  expect_error(load_geouy("Secciones", cache = TRUE, refresh = TRUE), "did not answer with a layer")
+  expect_identical(archivos_de("Secciones"), antes)
+  # Una capa que junta varias y vuelve sin una de sus partes.
+  x <- fila("Calles")
+  partes <- partes_de(x)$capa
+  completa <- capa_chica()
+  completa$capa <- partes
+  bajar_falsa(completa)
+  load_geouy("Calles", cache = TRUE)
+  envejecer("Calles", 31)
+  falta_una <- completa
+  falta_una$capa <- partes[1]
+  bajar_falsa(falta_una)
+  avisos <- character()
+  a <- withCallingHandlers(load_geouy("Calles", cache = TRUE), warning = junta)
+  expect_setequal(a$capa, partes)
+  expect_match(avisos, partes[2], fixed = TRUE)
+  # Sin copia, lo mismo que sin cache: vuelve lo que vino, sin aviso.
+  bajar_falsa(capa_chica()[0, ])
+  expect_silent(b <- load_geouy("Peajes", cache = TRUE))
+  expect_equal(nrow(b), 0)
+  expect_silent(b <- load_geouy("Peajes", cache = TRUE, refresh = TRUE))
+  expect_equal(nrow(b), 0)
+  expect_false("Peajes" %in% inventario()$capa)
+})
+
 test_that("si la copia no se puede guardar, la capa se devuelve igual, con un aviso", {
   p <- cache_de_prueba()
   on.exit(p$cerrar(), add = TRUE)

@@ -19,7 +19,8 @@ the default, all the copies are deleted.}
   number of features (\code{rows}), the size of the file in MB
   (\code{size_mb}) and its path (\code{file}).
   \code{clear_cache_geouy()} returns, invisibly, the names of the layers
-  whose copies were deleted.
+  whose files were deleted, also those of incomplete copies, such as data
+  left without its record.
 }
 \description{
 \code{cache_geouy()} lists the layers that \code{\link{load_geouy}()} saved
@@ -28,11 +29,14 @@ with \code{cache = TRUE}, and \code{clear_cache_geouy()} deletes them.
 \details{
 The copies are in the cache folder of the user that R assigns to
   the package, \code{tools::R_user_dir("geouy", "cache")}, or in the folder
-  given in \code{options(geouy.cache_dir = )}. The names of their files end
-  in \code{.geouy.rds} or \code{.geouy.dcf}, or in one of those followed by
-  \code{.parcial} while a copy is being saved. Those endings are reserved
-  for the cache: only files with them are listed or deleted, and any other
-  file in that folder is left alone.
+  given in \code{options(geouy.cache_dir = )}. Each copy is a file with
+  the data, named after the layer and the checksum of the data
+  (\code{Secciones.<checksum>.geouy.rds}), and a record of what it is
+  (\code{Secciones.geouy.dcf}); while a copy is being saved, a number and
+  \code{.parcial} are added to the name. Only files with those names, and
+  records that read as records of the cache, are listed or deleted: any
+  other file in that folder is left alone, even if its name ends in
+  \code{.geouy.rds}.
 
   The list comes from the records saved next to the data, without opening
   the data: \code{load_geouy()} checks a copy when it is about to use it.

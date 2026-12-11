@@ -15,7 +15,8 @@
   again at any time, and stops with an error if it cannot. The cache is off by
   default, and `options(geouy.cache = TRUE)` turns it on for the session.
 * New functions `cache_geouy()`, which lists the saved copies, and
-  `clear_cache_geouy()`, which deletes them.
+  `clear_cache_geouy()`, which deletes them. Neither they nor the cleaning of
+  the cache touch other files in the cache folder.
 
 ### Loading layers
 

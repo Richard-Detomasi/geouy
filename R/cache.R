@@ -45,14 +45,31 @@ opcion_dias <- function() {
   d
 }
 
-# Estas terminaciones son lo que marca a un archivo como de la cache: es lo
-# unico que se lee, se pisa o se borra. Si el usuario apunta geouy.cache_dir a
-# una carpeta con archivos suyos, no se tocan, salvo que terminen asi.
 sufijo_datos <- ".geouy.rds"
 sufijo_ficha <- ".geouy.dcf"
-# Todo lo que la cache puede dejar en la carpeta: datos, fichas, y los
-# parciales de una escritura en curso o que se corto.
-patron_cache <- "\\.geouy\\.(rds|dcf)(\\.[0-9]+\\.parcial)?$"
+
+# Los nombres exactos que la cache les da a sus archivos: el de la capa con lo
+# que no es letra ni numero cambiado por "_" (archivo_ficha()), y despues la
+# suma de los datos, o nada en la ficha, o la marca de un parcial con el
+# numero de proceso. Bastaba con la terminacion, pero si el usuario apunta
+# geouy.cache_dir a una carpeta suya, un "mi_analisis.geouy.rds" de el se
+# tomaba por datos sueltos y la poda lo borraba. Ahora solo se lee, se pisa o
+# se borra lo que tiene uno de estos nombres, y las fichas ademas tienen que
+# leerse como fichas (archivos_cache()).
+forma_datos <- "^[A-Za-z0-9_]+\\.[0-9a-f]{32}\\.geouy\\.rds$"
+forma_ficha <- "^[A-Za-z0-9_]+\\.geouy\\.dcf$"
+forma_parcial <- "^[A-Za-z0-9_]+\\.(nueva\\.geouy\\.rds|geouy\\.dcf)\\.[0-9]+\\.parcial$"
+
+# Los archivos de la carpeta que la cache pudo haber creado: datos y parciales
+# por la forma del nombre, y fichas por la forma y porque se leen como fichas.
+archivos_cache <- function(carpeta) {
+  nombres <- list.files(carpeta)
+  archivos <- file.path(carpeta, nombres)
+  fichas <- grepl(forma_ficha, nombres)
+  fichas[fichas] <- vapply(archivos[fichas], function(a) !is.null(leer_ficha(a)),
+                           logical(1), USE.NAMES = FALSE)
+  archivos[grepl(forma_datos, nombres) | grepl(forma_parcial, nombres) | fichas]
+}
 
 # El nombre de la capa puede traer espacios; en el del archivo van como "_". Dos
 # capas distintas podrian caer en el mismo nombre, y por eso la ficha guarda el
@@ -234,15 +251,14 @@ guardar_copia <- function(a, x) {
 }
 
 # Las copias que hay en la carpeta, segun sus fichas. Solo mira los archivos
-# con las terminaciones de la cache, y no abre los datos ni comprueba su suma.
+# con el nombre de una ficha, y no abre los datos ni comprueba su suma.
 inventario <- function(carpeta = carpeta_cache()) {
   vacio <- data.frame(capa = character(), saved = as.POSIXct(character(), tz = "UTC"),
                       rows = integer(), size_mb = numeric(), file = character(),
                       ficha = character(), huella = character(),
                       stringsAsFactors = FALSE)
   if (!dir.exists(carpeta)) return(vacio)
-  fichas <- list.files(carpeta, pattern = paste0(gsub(".", "\\.", sufijo_ficha, fixed = TRUE), "$"),
-                       full.names = TRUE)
+  fichas <- list.files(carpeta, pattern = forma_ficha, full.names = TRUE)
   filas <- lapply(fichas, function(archivo) {
     ficha <- leer_ficha(archivo)
     if (is.null(ficha)) return(NULL)
@@ -282,7 +298,7 @@ podar_cache <- function(carpeta = carpeta_cache()) {
   limite <- max(90, opcion_dias())
   # La lista de archivos se toma antes que el inventario: lo que otra sesion
   # guarde despues de este punto no esta en la lista, y no se toca.
-  todos <- list.files(carpeta, pattern = patron_cache, full.names = TRUE)
+  todos <- archivos_cache(carpeta)
   copias <- inventario(carpeta)
   md <- geouy::metadata
   al_dia <- vapply(seq_len(nrow(copias)), function(i) {
@@ -390,11 +406,14 @@ cargar_con_cache <- function(x, bajar, refresh = FALSE) {
 #'   the default, all the copies are deleted.
 #' @details The copies are in the cache folder of the user that R assigns to
 #'   the package, \code{tools::R_user_dir("geouy", "cache")}, or in the folder
-#'   given in \code{options(geouy.cache_dir = )}. The names of their files end
-#'   in \code{.geouy.rds} or \code{.geouy.dcf}, or in one of those followed by
-#'   \code{.parcial} while a copy is being saved. Those endings are reserved
-#'   for the cache: only files with them are listed or deleted, and any other
-#'   file in that folder is left alone.
+#'   given in \code{options(geouy.cache_dir = )}. Each copy is a file with
+#'   the data, named after the layer and the checksum of the data
+#'   (\code{Secciones.<checksum>.geouy.rds}), and a record of what it is
+#'   (\code{Secciones.geouy.dcf}); while a copy is being saved, a number and
+#'   \code{.parcial} are added to the name. Only files with those names, and
+#'   records that read as records of the cache, are listed or deleted: any
+#'   other file in that folder is left alone, even if its name ends in
+#'   \code{.geouy.rds}.
 #'
 #'   The list comes from the records saved next to the data, without opening
 #'   the data: \code{load_geouy()} checks a copy when it is about to use it.
@@ -409,7 +428,8 @@ cargar_con_cache <- function(x, bajar, refresh = FALSE) {
 #'   number of features (\code{rows}), the size of the file in MB
 #'   (\code{size_mb}) and its path (\code{file}).
 #'   \code{clear_cache_geouy()} returns, invisibly, the names of the layers
-#'   whose copies were deleted.
+#'   whose files were deleted, also those of incomplete copies, such as data
+#'   left without its record.
 #' @export
 #' @examples
 #' # A folder of the session, so that the example leaves nothing behind
@@ -428,11 +448,15 @@ clear_cache_geouy <- function(c = NULL) {
     stop("c must be the names of the layers to delete, or NULL to delete all.", call. = FALSE)
   }
   carpeta <- carpeta_cache()
-  todos <- list.files(carpeta, pattern = patron_cache, full.names = TRUE)
+  todos <- archivos_cache(carpeta)
   if (is.null(c)) {
-    # Todo lo de la cache, tambien lo que haya dejado una escritura cortada.
-    capas <- inventario(carpeta)$capa
-    de_cual <- lapply(capas, function(capa) archivos_de_la_capa(capa, todos, carpeta))
+    # Todo lo de la cache, tambien lo que haya dejado una escritura cortada o
+    # unos datos que se quedaron sin ficha. Se cuenta por la capa de cada
+    # archivo y no por el inventario, que solo tiene las copias completas: si
+    # no, lo borrado sin ficha no aparecia en lo que se devuelve.
+    de_que_capa <- capa_de_archivos(todos, carpeta)
+    capas <- unique(de_que_capa)
+    de_cual <- lapply(capas, function(capa) todos[de_que_capa == capa])
     borrar(todos)
   } else {
     # Por el nombre de los archivos y no por el inventario: asi tambien se va
@@ -445,6 +469,25 @@ clear_cache_geouy <- function(c = NULL) {
   # pudo.
   se_fue <- vapply(de_cual, function(a) length(a) > 0 && !any(file.exists(a)), logical(1))
   invisible(capas[se_fue])
+}
+
+# La capa de cada archivo de la cache: la que dice su ficha, si hay una que se
+# lee; si no, la del metadata que da ese nombre de archivo; y si ninguna, el
+# nombre del archivo hasta el primer punto, que es lo que queda de la capa.
+capa_de_archivos <- function(archivos, carpeta) {
+  base <- sub("\\..*$", "", basename(archivos))
+  capa <- base
+  md <- geouy::metadata$capa
+  for (b in unique(base)) {
+    ficha <- leer_ficha(file.path(carpeta, paste0(b, sufijo_ficha)))
+    del_metadata <- md[gsub("[^A-Za-z0-9]+", "_", md) == b]
+    if (!is.null(ficha)) {
+      capa[base == b] <- ficha[["capa"]]
+    } else if (length(del_metadata) == 1) {
+      capa[base == b] <- del_metadata
+    }
+  }
+  capa
 }
 
 # Los archivos de la cache que son de una capa: su ficha, sus datos -puede

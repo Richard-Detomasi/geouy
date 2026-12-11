@@ -29,7 +29,12 @@ descarga_o_falla <- function(expr, capa, url, accion = "read", intentos = 1L) {
   # el error deja al usuario buscando un servidor caido cuando el problema
   # puede ser, por ejemplo, que a ese servidor le falta la cadena de
   # certificados. Por eso los avisos se copian y se suman al detalle.
-  avisos <- character()
+  #
+  # Se juntan en un entorno de esta llamada: el manejador escribe ahi, sin
+  # asignar hacia la funcion de afuera, que a simple vista se confunde con
+  # escribir en el entorno global, y eso CRAN no lo permite.
+  avisos <- new.env(parent = emptyenv())
+  avisos$textos <- character()
   # expr llega sin evaluar y se fuerza aca adentro, de modo que el fallo ocurra
   # dentro del tryCatch. Se atrapan errores y no warnings: los handlers de
   # tryCatch son de salida, asi que un warning recuperable de GDAL abortaria la
@@ -39,15 +44,17 @@ descarga_o_falla <- function(expr, capa, url, accion = "read", intentos = 1L) {
   # pierda los avisos que el usuario tendria que ver.
   tryCatch(
     withCallingHandlers(force(expr),
-                        warning = function(w) avisos <<- c(avisos, conditionMessage(w))),
+                        warning = function(w) {
+                          avisos$textos <- c(avisos$textos, conditionMessage(w))
+                        }),
     error = function(e) {
       original <- conditionMessage(e)
       # Con options(warn = 2) el aviso ya viene adentro del error, y GDAL a
       # veces repite el suyo palabra por palabra: se descarta lo que ya este
       # dicho. La comparacion es literal a proposito, porque los mensajes traen
       # rutas y comillas que como expresion regular no significarian lo mismo.
-      avisos <- unique(avisos)
-      avisos <- avisos[!vapply(avisos, grepl, logical(1), x = original, fixed = TRUE)]
+      textos <- unique(avisos$textos)
+      textos <- textos[!vapply(textos, grepl, logical(1), x = original, fixed = TRUE)]
       # Un fallo puede venir detras de cientos de avisos distintos, y volcarlos
       # todos convierte el error en algo que nadie lee. Con los primeros alcanza
       # para saber que paso; el resto se cuenta.
@@ -57,17 +64,17 @@ descarga_o_falla <- function(expr, capa, url, accion = "read", intentos = 1L) {
       # medidos -certificado, capa inexistente, host que no resuelve- GDAL emite
       # uno solo, de modo que este tope casi nunca entra en juego.
       tope <- 5L
-      if (length(avisos) > tope) {
-        avisos <- c(avisos[seq_len(tope)],
-                    glue::glue("... and {length(avisos) - tope} more warnings"))
+      if (length(textos) > tope) {
+        textos <- c(textos[seq_len(tope)],
+                    glue::glue("... and {length(textos) - tope} more warnings"))
       }
-      detalle <- paste(c(original, avisos), collapse = "\n")
+      detalle <- paste(c(original, textos), collapse = "\n")
       # Si hay aviso, hay causa dicha, y la frase generica sobra: pasarla igual
       # deja el mensaje contradiciendose solo -"el servidor puede estar caido"
       # arriba de "SSL certificate problem"-. La decision es por si hay aviso o
       # no, no por lo que el aviso diga: los textos cambian entre versiones de
       # GDAL y entre idiomas, y no se puede colgar de ahi el comportamiento.
-      if (length(avisos)) falla_de_servicio(capa, url, accion, detalle, causa = NULL,
+      if (length(textos)) falla_de_servicio(capa, url, accion, detalle, causa = NULL,
                                             intentos = intentos)
       else falla_de_servicio(capa, url, accion, detalle, intentos = intentos)
     })
@@ -316,18 +323,20 @@ con_reintentos <- function(intento, capa, url, accion = "read") {
   for (i in seq_len(n)) {
     # Los avisos de un intento que falla son ruido -GDAL repite los suyos en
     # cada uno-, y la causa igual llega en el error. Los del intento que anda
-    # son del usuario, y vuelven a salir.
-    avisos <- list()
+    # son del usuario, y vuelven a salir. Se guardan en un entorno, por lo
+    # mismo que en descarga_o_falla().
+    avisos <- new.env(parent = emptyenv())
+    avisos$lista <- list()
     r <- tryCatch(
       withCallingHandlers(
         list(valor = descarga_o_falla(intento(), capa, url, accion, intentos = i)),
         warning = function(w) {
-          avisos[[length(avisos) + 1]] <<- w
+          avisos$lista[[length(avisos$lista) + 1]] <- w
           invokeRestart("muffleWarning")
         }),
       error = function(e) e)
     if (!inherits(r, "error")) {
-      for (w in avisos) warning(w)
+      for (w in avisos$lista) warning(w)
       return(r$valor)
     }
     if (i == n || es_permanente(conditionMessage(r))) stop(r)

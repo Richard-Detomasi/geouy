@@ -19,8 +19,8 @@ Changes since the submission of 0.3.0:
   When it is turned on, the layers are saved in
   `tools::R_user_dir("geouy", "cache")`, and the package manages that folder:
   the first time the cache is used in a session and each time a layer is
-  saved, it deletes copies saved more than 90 days ago (or more than the days
-  of validity the user set, if longer), copies of layers that are no longer in
+  saved, it deletes copies saved more than 90 days ago, or more than the days
+  of `geouy.cache_days` if that is more, copies of layers that are no longer in
   `metadata` or that it now defines differently, and files left by an
   interrupted write. It only deletes files with the names it gives them, and
   `clear_cache_geouy()` deletes all the copies. No example, test or vignette

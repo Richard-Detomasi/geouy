@@ -9,11 +9,11 @@
   loaded, and read from there afterwards, also without an internet connection.
   The copy is used for 30 days (`options(geouy.cache_days = )` changes it);
   after that the layer is downloaded again, and if the download fails the old
-  copy is used, with a warning. Expired copies are deleted when they are 90
-  days old, or as old as `geouy.cache_days` if that is more, and so are copies
-  of layers that are no longer in `metadata`. `refresh = TRUE` downloads it
-  again at any time, and stops with an error if it cannot. The cache is off by
-  default, and `options(geouy.cache = TRUE)` turns it on for the session.
+  copy is used, with a warning. Copies saved more than 90 days ago, or more
+  than the days of `geouy.cache_days` if that is more, are deleted, and so are
+  copies of layers that are no longer in `metadata`. `refresh = TRUE` downloads
+  it again at any time, and stops with an error if it cannot. The cache is off
+  by default, and `options(geouy.cache = TRUE)` turns it on for the session.
 * New functions `cache_geouy()`, which lists the saved copies, and
   `clear_cache_geouy()`, which deletes them. Neither they nor the cleaning of
   the cache touch other files in the cache folder.

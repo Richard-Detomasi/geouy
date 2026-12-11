@@ -463,9 +463,9 @@ cargar_con_cache <- function(x, bajar, refresh = FALSE) {
 #'   the data: \code{load_geouy()} checks a copy when it is about to use it.
 #'   Copies of layers that are no longer in \code{\link{metadata}}, or that
 #'   are defined there in a different way than when they were saved, and
-#'   copies saved more than 90 days ago, or more than the days in
-#'   \code{options(geouy.cache_days = )} if that is more (never with
-#'   \code{Inf}), are deleted the first time the cache is used in a session,
+#'   copies saved more than 90 days ago, or more than the days of
+#'   \code{geouy.cache_days} if that is more (never with \code{Inf}), are
+#'   deleted the first time the cache is used in a session,
 #'   which includes listing it with \code{cache_geouy()}, and every time a
 #'   layer is saved.
 #' @return \code{cache_geouy()} returns a data frame with one row per saved

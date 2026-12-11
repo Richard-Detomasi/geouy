@@ -150,8 +150,9 @@ descarga_o_falla <- function(expr, capa, url, accion = "read", intentos = 1L) {
 #' @export
 #' @examples
 #'\donttest{
-#' secc <- try(load_geouy(c = "Secciones"), silent = TRUE)
-#' if (inherits(secc, "try-error")) message(secc) else head(secc)
+#' # The departments as published by the INE, a zip file of about 2 MB.
+#' deptos <- try(load_geouy(c = "Deptos"), silent = TRUE)
+#' if (inherits(deptos, "try-error")) message(deptos) else head(deptos)
 #'}
 
 load_geouy <- function(c, crs = 32721, folder = tempdir(), make_valid = TRUE,

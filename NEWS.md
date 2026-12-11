@@ -49,6 +49,10 @@
 
 * The help pages of `loc_agr_ine`, `uy_deptos_grid` and `mvd_barrios_grid` now
   say where the data come from.
+* The examples of `load_geouy()`, `where_uy()`, `is.uy32721()`, `is.uy5381()`
+  and `is.uy5382()` download lighter layers, so that each one takes a few
+  seconds: the one of `load_geouy()` downloaded `Secciones`, which took more
+  than a minute.
 
 ## geouy v0.3.0
 

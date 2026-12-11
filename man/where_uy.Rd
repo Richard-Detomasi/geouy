@@ -29,7 +29,8 @@ such as some departments or localities of Uruguay.
 }
 \examples{
 \donttest{
-x <- try(where_uy(c = "Localidades pg", d = "cod", e = c(1020, 2020)), silent = TRUE)
+# Montevideo and Canelones, by their code in the layer of departments.
+x <- try(where_uy(c = "Deptos", d = "cod", e = c(1, 3)), silent = TRUE)
 if (inherits(x, "try-error")) message(x) else x
 }
 }

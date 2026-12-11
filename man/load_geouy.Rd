@@ -86,8 +86,9 @@ Reading a layer from a web service, or downloading its zip file, is
 }
 \examples{
 \donttest{
-secc <- try(load_geouy(c = "Secciones"), silent = TRUE)
-if (inherits(secc, "try-error")) message(secc) else head(secc)
+# The departments as published by the INE, a zip file of about 2 MB.
+deptos <- try(load_geouy(c = "Deptos"), silent = TRUE)
+if (inherits(deptos, "try-error")) message(deptos) else head(deptos)
 }
 }
 \seealso{

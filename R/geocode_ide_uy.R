@@ -13,7 +13,8 @@
 #' @return The data frame \code{x} with the coordinates appended (\code{x} and
 #'   \code{y}). Rows whose address is empty are dropped before querying the service.
 #' @export
-#' @details https://direcciones.ide.uy/swagger-ui.html#/geocode,_reverse,_inversa
+#' @details The address service is documented at
+#'   \url{https://direcciones.ide.uy/swagger-ui.html#/geocode,_reverse,_inversa}.
 #' @examples
 #'\donttest{
 #' x <- data.frame(dpto = "Montevideo", loc = "Montevideo",

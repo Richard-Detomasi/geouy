@@ -14,7 +14,8 @@
 #'   with the address variables appended (address, nomVia, tip_via, portalNumber, letra, 
 #' postalCode, localidad, departamento, manzana, solar and km)
 #' @export
-#' @details https://direcciones.ide.uy/swagger-ui.html#/Geocode
+#' @details The address service is documented at
+#'   \url{https://direcciones.ide.uy/swagger-ui.html#/Geocode}.
 #' @examples
 #'\donttest{
 #' x <- data.frame(lat = -34.77882, lon = -56.06476)

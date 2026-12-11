@@ -22,7 +22,8 @@ Turns addresses into coordinates with the address service of the Spatial
 Data Infrastructure of Uruguay (IDE).
 }
 \details{
-https://direcciones.ide.uy/swagger-ui.html#/geocode,_reverse,_inversa
+The address service is documented at
+  \url{https://direcciones.ide.uy/swagger-ui.html#/geocode,_reverse,_inversa}.
 }
 \examples{
 \donttest{

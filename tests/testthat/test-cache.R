@@ -62,15 +62,6 @@ envejecer <- function(capa, dias) {
                 format(Sys.time() - dias * 86400, "%Y-%m-%d %H:%M:%S", tz = "UTC"))
 }
 
-# Una ficha como las que escribe guardar_copia(), para una copia cuyos datos
-# no estan.
-ficha_sin_datos <- function(archivo, capa) {
-  ficha <- c(capa = capa, url = "https://x.uy", huella = strrep("0", 32),
-             fecha = format(Sys.time(), "%Y-%m-%d %H:%M:%S", tz = "UTC"),
-             md5 = strrep("d", 32), filas = "2")
-  write.dcf(t(ficha), archivo, width = 1e4)
-}
-
 # Como si la copia se hubiera guardado cuando el metadata definia la capa de
 # otra manera -otra direccion, otro CRS-.
 de_otra_version <- function(capa) cambiar_ficha(capa, "huella", strrep("0", 32))
@@ -624,10 +615,7 @@ test_that("clear_cache_geouy() saca una copia aunque tenga la ficha rota o le fa
                   c("Secciones", "Peajes"))
   # Se fueron sus archivos y nada mas: "Secciones11" empieza igual que "Secciones".
   expect_equal(cache_geouy()$capa, c("Rutas", "Secciones11"))
-  # La ficha rota no se lee como ficha de la cache, asi que no se sabe si es
-  # de geouy: queda, y con ella cinco archivos.
-  expect_true(file.exists(archivo_ficha("Secciones")))
-  expect_length(list.files(p$carpeta), 5)
+  expect_length(list.files(p$carpeta), 4)
 })
 
 test_that("una carpeta con comodines en el nombre no hace borrar en otra", {
@@ -918,8 +906,6 @@ test_that("lo que deja una escritura cortada se saca, pero no antes de un dia", 
   recien <- en(c("Deptos.geouy.dcf.456.parcial", paste0("Uruguay.", suma, ".geouy.rds")))
   ajenos <- en(c("Peajes.rds", "notas.txt", "copia.geouy.rds.bak"))
   for (archivo in c(viejos, recien, ajenos)) writeLines("x", archivo)
-  # Una ficha que quedo sin sus datos.
-  ficha_sin_datos(en("Zonas.geouy.dcf"), "Zonas")
   hace_dos_dias <- Sys.time() - 2 * 86400
   Sys.setFileTime(c(viejos, ajenos), hace_dos_dias)
   guardar_copia(capa_chica(), fila("Secciones"))
@@ -943,14 +929,16 @@ test_that("la poda y clear_cache_geouy() solo borran lo que la cache pudo haber 
   load_geouy("Secciones", cache = TRUE)
   en <- function(nombre) file.path(p$carpeta, nombre)
   # Del usuario, en una carpeta compartida: terminan como los de la cache pero
-  # no tienen la forma de sus nombres, o no se leen como fichas.
+  # no tienen la forma de sus nombres, o tienen el de una ficha que no es el
+  # de ninguna capa y no se leen como fichas.
   ajenos <- en(c("mi_analisis.geouy.rds", "otra.cosa.geouy.rds", "Peajes.abc.geouy.rds",
-                 "notas.geouy.dcf", "copia.geouy.rds.1.parcial", "Zonas.geouy.dcf"))
+                 "notas.geouy.dcf", "respaldo.geouy.dcf", "copia.geouy.rds.1.parcial"))
   for (a in ajenos) saveRDS("del usuario", a)
-  # De la cache: lo que dejo una escritura cortada.
+  # De la cache: lo que dejo una escritura cortada, tambien una ficha rota con
+  # el nombre de una capa del metadata.
   suma <- strrep("c", 32)
   restos <- en(c(paste0("Rutas.", suma, ".geouy.rds"), "Peajes.nueva.geouy.rds.77.parcial",
-                 "Peajes.geouy.dcf.77.parcial"))
+                 "Peajes.geouy.dcf.77.parcial", "Zonas.geouy.dcf"))
   for (a in restos) writeLines("x", a)
   Sys.setFileTime(c(ajenos, restos), Sys.time() - 3 * 86400)
   podar_cache()
@@ -964,6 +952,14 @@ test_that("la poda y clear_cache_geouy() solo borran lo que la cache pudo haber 
   expect_setequal(list.files(p$carpeta), basename(ajenos))
   writeLines("x", restos[1])
   expect_equal(clear_cache_geouy("Rutas"), "Rutas")
+  expect_setequal(list.files(p$carpeta), basename(ajenos))
+  # Una ficha rota con el nombre de la capa que se pide borrar se va, aunque
+  # la capa ya no este en el metadata; borrando todo, en cambio, queda.
+  rota <- en("Capa_vieja.geouy.dcf")
+  writeLines("cortada a mi", rota)
+  expect_equal(clear_cache_geouy(), character())
+  expect_true(file.exists(rota))
+  expect_equal(clear_cache_geouy("Capa vieja"), "Capa vieja")
   expect_setequal(list.files(p$carpeta), basename(ajenos))
 })
 

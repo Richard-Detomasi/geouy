@@ -33,10 +33,12 @@ The copies are in the cache folder of the user that R assigns to
   the data, named after the layer and the checksum of the data
   (\code{Secciones.<checksum>.geouy.rds}), and a record of what it is
   (\code{Secciones.geouy.dcf}); while a copy is being saved, a number and
-  \code{.parcial} are added to the name. Only files with those names, and
-  records that read as records of the cache, are listed or deleted: any
-  other file in that folder is left alone, even if its name ends in
-  \code{.geouy.rds}.
+  \code{.parcial} are added to the name. Only files with those names are
+  listed or deleted, and a record only if it reads as one or is named
+  after a layer of \code{\link{metadata}} or one whose copy is being
+  deleted, so that a record cut in half can still be removed. Any other
+  file in that folder is left alone, even if its name ends in
+  \code{.geouy.rds} or \code{.geouy.dcf}.
 
   The list comes from the records saved next to the data, without opening
   the data: \code{load_geouy()} checks a copy when it is about to use it.

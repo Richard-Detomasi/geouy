@@ -54,20 +54,26 @@ sufijo_ficha <- ".geouy.dcf"
 # numero de proceso. Bastaba con la terminacion, pero si el usuario apunta
 # geouy.cache_dir a una carpeta suya, un "mi_analisis.geouy.rds" de el se
 # tomaba por datos sueltos y la poda lo borraba. Ahora solo se lee, se pisa o
-# se borra lo que tiene uno de estos nombres, y las fichas ademas tienen que
-# leerse como fichas (archivos_cache()).
+# se borra lo que tiene uno de estos nombres, y una ficha ademas tiene que
+# leerse como ficha o llamarse como la de una capa (archivos_cache()).
 forma_datos <- "^[A-Za-z0-9_]+\\.[0-9a-f]{32}\\.geouy\\.rds$"
 forma_ficha <- "^[A-Za-z0-9_]+\\.geouy\\.dcf$"
 forma_parcial <- "^[A-Za-z0-9_]+\\.(nueva\\.geouy\\.rds|geouy\\.dcf)\\.[0-9]+\\.parcial$"
 
 # Los archivos de la carpeta que la cache pudo haber creado: datos y parciales
-# por la forma del nombre, y fichas por la forma y porque se leen como fichas.
-archivos_cache <- function(carpeta) {
+# por la forma del nombre, y fichas por la forma y porque se leen como fichas
+# o porque se llaman como la de una capa del metadata o de las de capas. Una
+# ficha cortada a mitad -un corte de luz- no se lee, pero con ese nombre es de
+# la cache, y tiene que poder irse; un "respaldo.geouy.dcf" del usuario no
+# tiene ese nombre, y si no se lee como ficha no se toca.
+archivos_cache <- function(carpeta, capas = NULL) {
   nombres <- list.files(carpeta)
   archivos <- file.path(carpeta, nombres)
   fichas <- grepl(forma_ficha, nombres)
-  fichas[fichas] <- vapply(archivos[fichas], function(a) !is.null(leer_ficha(a)),
-                           logical(1), USE.NAMES = FALSE)
+  de_capas <- basename(archivo_ficha(c(geouy::metadata$capa, capas), carpeta))
+  fichas[fichas] <- nombres[fichas] %in% de_capas |
+    vapply(archivos[fichas], function(a) !is.null(leer_ficha(a)), logical(1),
+           USE.NAMES = FALSE)
   archivos[grepl(forma_datos, nombres) | grepl(forma_parcial, nombres) | fichas]
 }
 
@@ -446,10 +452,12 @@ cargar_con_cache <- function(x, bajar, refresh = FALSE) {
 #'   the data, named after the layer and the checksum of the data
 #'   (\code{Secciones.<checksum>.geouy.rds}), and a record of what it is
 #'   (\code{Secciones.geouy.dcf}); while a copy is being saved, a number and
-#'   \code{.parcial} are added to the name. Only files with those names, and
-#'   records that read as records of the cache, are listed or deleted: any
-#'   other file in that folder is left alone, even if its name ends in
-#'   \code{.geouy.rds}.
+#'   \code{.parcial} are added to the name. Only files with those names are
+#'   listed or deleted, and a record only if it reads as one or is named
+#'   after a layer of \code{\link{metadata}} or one whose copy is being
+#'   deleted, so that a record cut in half can still be removed. Any other
+#'   file in that folder is left alone, even if its name ends in
+#'   \code{.geouy.rds} or \code{.geouy.dcf}.
 #'
 #'   The list comes from the records saved next to the data, without opening
 #'   the data: \code{load_geouy()} checks a copy when it is about to use it.
@@ -488,7 +496,7 @@ clear_cache_geouy <- function(c = NULL) {
     stop("c must be the names of the layers to delete, or NULL to delete all.", call. = FALSE)
   }
   carpeta <- carpeta_cache()
-  todos <- archivos_cache(carpeta)
+  todos <- archivos_cache(carpeta, c)
   if (is.null(c)) {
     # Todo lo de la cache, tambien lo que haya dejado una escritura cortada o
     # unos datos que se quedaron sin ficha. Se cuenta por la capa de cada

@@ -749,7 +749,8 @@ test_that("las copias de capas que ya no estan en el metadata se sacan al guarda
   # Sin podar, para poder dejarla; despues se guarda otra con la poda de verdad.
   with_mocked_bindings(guardar_copia(capa_chica(), vieja),
                        podar_cache = function(...) invisible(character()))
-  expect_equal(cache_geouy()$capa, "Capa dada de baja")
+  # Con inventario(), que no poda: cache_geouy() es un uso de la carpeta.
+  expect_equal(inventario()$capa, "Capa dada de baja")
   guardar_copia(capa_chica(), fila("Secciones"))
   expect_equal(cache_geouy()$capa, "Secciones")
   expect_length(list.files(p$carpeta), 2)
@@ -817,11 +818,26 @@ test_that("la primera vez que se usa una carpeta en la sesion tambien se poda", 
     guardar_copia(capa_chica(), vieja)
     guardar_copia(capa_chica(), fila("Secciones"))
   }, podar_cache = function(...) invisible(character()))
-  expect_equal(nrow(cache_geouy()), 2)
+  expect_equal(nrow(inventario()), 2)
   # Sale de la copia: no se guarda nada, y la poda corre igual.
   bajar_falsa()
   expect_message(load_geouy("Secciones", cache = TRUE), "Using the copy")
   expect_equal(cache_geouy()$capa, "Secciones")
+})
+
+test_that("cache_geouy() no lista las copias que la poda del primer uso saca", {
+  p <- cache_de_prueba()
+  on.exit(p$cerrar(), add = TRUE)
+  vieja <- fila("Peajes")
+  vieja$capa <- "Capa dada de baja"
+  with_mocked_bindings({
+    guardar_copia(capa_chica(), vieja)
+    guardar_copia(capa_chica(), fila("Secciones"))
+  }, podar_cache = function(...) invisible(character()))
+  expect_equal(nrow(inventario()), 2)
+  # Listar es el primer uso de la carpeta en la sesion.
+  expect_equal(cache_geouy()$capa, "Secciones")
+  expect_length(list.files(p$carpeta), 2)
 })
 
 test_that("la poda del primer uso es por carpeta, aunque dos se nombren igual", {
@@ -842,7 +858,7 @@ test_that("la poda del primer uso es por carpeta, aunque dos se nombren igual", 
       guardar_copia(capa_chica(), vieja)
       guardar_copia(capa_chica(), fila("Secciones"))
     }, podar_cache = function(...) invisible(character()))
-    expect_equal(nrow(cache_geouy()), 2)
+    expect_equal(nrow(inventario()), 2)
     expect_message(load_geouy("Secciones", cache = TRUE), "Using the copy")
     expect_equal(cache_geouy()$capa, "Secciones", info = proyecto)
   }

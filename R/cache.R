@@ -457,8 +457,9 @@ cargar_con_cache <- function(x, bajar, refresh = FALSE) {
 #'   are defined there in a different way than when they were saved, and
 #'   copies saved more than 90 days ago, or more than the days in
 #'   \code{options(geouy.cache_days = )} if that is more (never with
-#'   \code{Inf}), are deleted the first time the cache is used in a session
-#'   and every time a layer is saved.
+#'   \code{Inf}), are deleted the first time the cache is used in a session,
+#'   which includes listing it with \code{cache_geouy()}, and every time a
+#'   layer is saved.
 #' @return \code{cache_geouy()} returns a data frame with one row per saved
 #'   layer: its name (\code{capa}), when it was saved (\code{saved}), its
 #'   number of features (\code{rows}), the size of the file in MB
@@ -474,6 +475,9 @@ cargar_con_cache <- function(x, bajar, refresh = FALSE) {
 #' clear_cache_geouy()
 #' options(old)
 cache_geouy <- function() {
+  # Listar tambien es usar la cache: si no corriera la poda del primer uso,
+  # mostraria copias que la proxima carga va a sacar.
+  podar_una_vez()
   inventario()[, c("capa", "saved", "rows", "size_mb", "file")]
 }
 

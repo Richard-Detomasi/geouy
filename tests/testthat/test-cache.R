@@ -296,6 +296,35 @@ test_that("si guardar se corta a mitad de camino, la copia anterior sigue sirvie
   expect_equal(a$codigo, 1:2)
 })
 
+test_that("si la ficha no se puede renombrar, los datos nuevos no quedan sueltos", {
+  p <- cache_de_prueba()
+  on.exit(p$cerrar(), add = TRUE)
+  # Anda el rename de los datos y falla el de la ficha, en cada intento.
+  local_mocked_bindings(renombrar = function(de, a) {
+    if (endsWith(a, ".geouy.dcf")) FALSE else file.rename(de, a)
+  })
+  # Sin copia anterior: no queda nada.
+  bajar_falsa()
+  expect_warning(load_geouy("Secciones", cache = TRUE), "could not be saved")
+  expect_length(list.files(p$carpeta), 0)
+  # Con copia, y la capa cambiada: queda la copia de antes, sin los datos
+  # nuevos, por mas veces que se intente.
+  with_mocked_bindings(load_geouy("Secciones", cache = TRUE), renombrar = file.rename)
+  antes <- archivos_de("Secciones")
+  bajar_falsa(capa_cambiada())
+  for (i in 1:3) {
+    expect_warning(load_geouy("Secciones", cache = TRUE, refresh = TRUE), "could not be saved")
+  }
+  expect_setequal(list.files(p$carpeta), basename(unlist(antes)))
+  # La capa no cambio: los datos son los mismos de la copia vigente, que la
+  # ficha nombra, y no se tocan.
+  bajar_falsa()
+  expect_warning(load_geouy("Secciones", cache = TRUE, refresh = TRUE), "could not be saved")
+  expect_setequal(list.files(p$carpeta), basename(unlist(antes)))
+  expect_message(a <- load_geouy("Secciones", cache = TRUE), "Using the copy")
+  expect_equal(a$codigo, 1:2)
+})
+
 test_that("si la suma de los datos nuevos no se puede calcular, no se guarda y queda la anterior", {
   p <- cache_de_prueba()
   on.exit(p$cerrar(), add = TRUE)

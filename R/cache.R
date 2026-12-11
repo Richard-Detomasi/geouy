@@ -220,6 +220,8 @@ guardar_copia <- function(a, x) {
   parciales <- paste0(c(datos_de(ficha_final, "nueva"), ficha_final),
                       ".", Sys.getpid(), ".parcial")
   on.exit(borrar(parciales), add = TRUE)
+  # Los datos que ya quedaron con su nombre, por si despues algo falla.
+  escrito <- new.env(parent = emptyenv())
   listo <- tryCatch({
     # Sin warning: si otra sesion creo la carpeta recien, dir.create() avisa
     # que ya existe, y eso no es un problema.
@@ -241,6 +243,8 @@ guardar_copia <- function(a, x) {
     # nombre. Se renombra encima igual: reemplaza un archivo que pudiera estar
     # danado, y lo deja con fecha de hoy, que es lo que mira la poda.
     if (!renombrar(parciales[1], datos_final)) stop("the files could not be renamed")
+    escrito$datos <- datos_final
+    escrito$md5 <- md5
     if (!renombrar(parciales[2], ficha_final)) stop("the files could not be renamed")
     # A los datos anteriores ya no los nombra la ficha. Se la vuelve a leer por
     # si otra sesion guardo en el medio y los puso otra vez en uso.
@@ -253,6 +257,14 @@ guardar_copia <- function(a, x) {
     TRUE
   }, warning = function(w) w, error = function(e) e)
   if (!isTRUE(listo)) {
+    # Si los datos nuevos ya tenian su nombre y fallo la ficha, quedaban
+    # sueltos hasta la poda del dia siguiente, uno por cada intento. Se sacan,
+    # salvo que una ficha los nombre: si la capa no cambio, son los mismos
+    # datos de la copia vigente.
+    if (!is.null(escrito$datos)) {
+      ahora <- leer_ficha(ficha_final)
+      if (is.null(ahora) || !identical(ahora[["md5"]], escrito$md5)) borrar(escrito$datos)
+    }
     warning(glue::glue("The layer '{x$capa}' was loaded, but its copy could not be saved ",
                        "in {carpeta}: {conditionMessage(listo)}"), call. = FALSE)
     return(invisible(FALSE))

@@ -36,7 +36,7 @@ geocode_ide_uy <- function(x, details = FALSE) {
   for (i in seq_len(nrow(x))) {
     p <- glue::glue("https://direcciones.ide.uy/api/v0/geocode/BusquedaDireccion?calle={x[i,'dir']}&departamento={x[i,'dpto']}&localidad={x[i,'loc']}.json") %>% 
       stringr::str_replace_all(" ", "%20") 
-    p <- suppressWarnings(rjson::fromJSON(paste(readLines(p), collapse=""))[[1]])
+    p <- consultar_direcciones(p, glue::glue("the address '{x[i, 'dir']}, {x[i, 'loc']}, {x[i, 'dpto']}'"))
     x[i, "x"] <- p$puntoX
     x[i, "y"] <- p$puntoY
     if (details == TRUE) {
@@ -52,3 +52,51 @@ geocode_ide_uy <- function(x, details = FALSE) {
   }
   return(x)
 }
+
+# Lo que se pide al servicio de direcciones de la IDE pasa por aca. Con
+# readLines() a secas, si el servicio no respondia el error era "cannot open
+# the connection to '<url>'": no decia que servicio ni que se estaba buscando,
+# y la causa -"Could not resolve host", "status was '503 ...'"- quedaba en un
+# warning aparte. Y si contestaba una lista vacia, que es lo que hace con un
+# departamento que no existe, el [[1]] cortaba con "subscript out of bounds".
+# Ahora los dos casos dan un error que dice que servicio, que se pregunto y que
+# paso, como los de load_geouy(). Devuelve el primer resultado.
+servicio_direcciones <- "https://direcciones.ide.uy"
+
+consultar_direcciones <- function(url, que) {
+  # Los avisos se juntan en un entorno de esta llamada, como en
+  # descarga_o_falla(), y se callan: si el pedido falla van al detalle, y si
+  # anda no dicen nada que importe (antes tambien se callaban).
+  avisos <- new.env(parent = emptyenv())
+  avisos$textos <- character()
+  texto <- tryCatch(
+    withCallingHandlers(leer_url(url),
+                        warning = function(w) {
+                          avisos$textos <- c(avisos$textos, conditionMessage(w))
+                          invokeRestart("muffleWarning")
+                        }),
+    error = function(e) e)
+  if (inherits(texto, "error")) {
+    detalle <- paste(unique(c(conditionMessage(texto), avisos$textos)), collapse = "\n")
+    stop(glue::glue("Could not query the address service of the IDE ",
+                    "({servicio_direcciones}) for {que}. The server may be down ",
+                    "or the service may have changed.\nDetails: {detalle}"), call. = FALSE)
+  }
+  datos <- tryCatch(suppressWarnings(rjson::fromJSON(paste(texto, collapse = ""))),
+                    error = function(e) NULL)
+  if (!is.list(datos)) {
+    stop(glue::glue("The address service of the IDE ({servicio_direcciones}) ",
+                    "answered for {que}, but not with a list of results. The ",
+                    "service may have changed."), call. = FALSE)
+  }
+  # Que no encuentre nada se informa con un error, como antes, y no con NA:
+  # cambiar eso cambiaria lo que devuelve la funcion.
+  if (length(datos) == 0) {
+    stop(glue::glue("The address service of the IDE ({servicio_direcciones}) ",
+                    "found nothing for {que}."), call. = FALSE)
+  }
+  datos[[1]]
+}
+
+# Aparte, para que los tests puedan reemplazarla y probar los fallos sin red.
+leer_url <- function(url) readLines(url, warn = FALSE)

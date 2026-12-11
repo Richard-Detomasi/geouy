@@ -38,6 +38,13 @@
 * `load_geouy()` no longer warns that the folder given in `folder` does not
   exist when it is about to create it.
 
+### Other functions
+
+* When the address service of the IDE does not answer, or answers with no
+  results, `geocode_ide_uy()` and `reverse_ide_uy()` stop with a message that
+  names the service and the address or coordinates being queried, instead of
+  `cannot open the connection` or `subscript out of bounds`.
+
 ### Package
 
 * The help pages of `loc_agr_ine`, `uy_deptos_grid` and `mvd_barrios_grid` now

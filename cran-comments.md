@@ -17,12 +17,14 @@ Changes since the submission of 0.3.0:
   its WFS.
 * `load_geouy()` gains an optional cache, off by default (`cache = FALSE`).
   When it is turned on, the layers are saved in
-  `tools::R_user_dir("geouy", "cache")`, and the package manages that folder:
-  the first time the cache is used in a session and each time a layer is
+  `tools::R_user_dir("geouy", "cache")`, and the package manages that folder.
+  The first time the cache is used in a session and each time a layer is
   saved, it deletes copies saved more than 90 days ago, or more than the days
-  of `geouy.cache_days` if that is more, copies of layers that are no longer in
-  `metadata` or that it now defines differently, and files left by an
-  interrupted write. It only deletes files with the names it gives them, and
+  of `geouy.cache_days` if that is more, and copies of layers that are no
+  longer in `metadata` or that it now defines differently. Files left by an
+  interrupted write are deleted at those same moments once they are more than
+  a day old, so as not to remove those of another session that is saving at
+  that moment. It only deletes files with the names it gives them, and
   `clear_cache_geouy()` deletes all the copies. No example, test or vignette
   uses the user's cache folder: the example of `cache_geouy()` and the tests
   use folders under `tempdir()`. `R CMD check --as-cran --run-donttest` with

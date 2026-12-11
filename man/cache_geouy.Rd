@@ -48,7 +48,10 @@ The copies are in the cache folder of the user that R assigns to
   \code{geouy.cache_days} if that is more (never with \code{Inf}), are
   deleted the first time the cache is used in a session,
   which includes listing it with \code{cache_geouy()}, and every time a
-  layer is saved.
+  layer is saved. Files left by an interrupted write, and data that no
+  record names, are deleted at those same moments once they are more than
+  a day old, so as not to remove those of another session that is saving a
+  copy at that moment.
 }
 \examples{
 # A folder of the session, so that the example leaves nothing behind

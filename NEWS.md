@@ -47,6 +47,10 @@
 
 ### Package
 
+* The example of `tiles_geouy()` is in `\donttest{}` instead of `\dontrun{}`,
+  so `example()` runs it: it downloads one urban tile of 8.8 MB instead of one
+  of 66.7 MB, and if the service does not answer it says so with `message()`.
+  The help page gives the measured weight of the urban tiles, about 1 to 80 MB.
 * The help pages of `loc_agr_ine`, `uy_deptos_grid` and `mvd_barrios_grid` now
   say where the data come from.
 * The examples of `load_geouy()`, `where_uy()`, `is.uy32721()`, `is.uy5381()`

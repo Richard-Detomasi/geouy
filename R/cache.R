@@ -72,7 +72,7 @@ archivos_cache <- function(carpeta, capas = NULL) {
   fichas <- grepl(forma_ficha, nombres)
   de_capas <- basename(archivo_ficha(c(geouy::metadata$capa, capas), carpeta))
   fichas[fichas] <- nombres[fichas] %in% de_capas |
-    vapply(archivos[fichas], function(a) !is.null(leer_ficha(a)), logical(1),
+    vapply(archivos[fichas], function(a) !is.null(forma_de_ficha(a)), logical(1),
            USE.NAMES = FALSE)
   archivos[grepl(forma_datos, nombres) | grepl(forma_parcial, nombres) | fichas]
 }
@@ -133,13 +133,23 @@ borrar <- function(archivos) unlink(archivos, expand = FALSE)
 
 # Una ficha es un registro DCF, el formato del DESCRIPTION: texto que se puede
 # abrir y leer. Devuelve un vector con nombres, o NULL si no hay ficha, no se
-# puede leer, le falta algun campo o la suma no tiene forma de suma -va a parar
-# al nombre de un archivo, y no puede traer cualquier cosa-.
+# puede leer, le falta algun campo, la suma no tiene forma de suma -va a parar
+# al nombre de un archivo, y no puede traer cualquier cosa- o la fecha no sirve
+# (fecha_valida()).
 campos_ficha <- c("capa", "url", "huella", "fecha", "md5", "filas")
 # Sin esto, DCF junta los espacios seguidos y una URL que los tuviera no
 # volveria igual.
 con_espacios <- c("capa", "url")
 leer_ficha <- function(archivo) {
+  r <- forma_de_ficha(archivo)
+  if (is.null(r) || !fecha_valida(r)) return(NULL)
+  r
+}
+
+# Lo mismo sin mirar la fecha: dice si el archivo esta escrito como una ficha
+# de la cache. Sirve para saber de quien es -una ficha con la fecha rota sigue
+# siendo de la cache, y la poda la tiene que poder sacar-, no para usarla.
+forma_de_ficha <- function(archivo) {
   if (!file.exists(archivo)) return(NULL)
   r <- suppressWarnings(tryCatch(read.dcf(archivo, keep.white = con_espacios),
                                  error = function(e) NULL))
@@ -147,6 +157,16 @@ leer_ficha <- function(archivo) {
   r <- r[1, ]
   if (anyNA(r[campos_ficha]) || !grepl("^[0-9a-f]{32}$", r[["md5"]])) return(NULL)
   r
+}
+
+# Una fecha que no se lee dejaba la copia para siempre: su edad era NA, y la
+# poda solo saca lo que pasa el limite. Una en el futuro le daba edad negativa,
+# y la copia se usaba como recien guardada aunque geouy.cache_days fuera 0. Las
+# dos cuentan como ficha rota. Hasta un dia adelante se acepta: dos maquinas
+# que comparten la carpeta pueden tener la hora corrida.
+fecha_valida <- function(ficha) {
+  f <- fecha_ficha(ficha)
+  !is.na(f) && as.numeric(difftime(f, Sys.time(), units = "days")) <= 1
 }
 
 # La fecha se guarda en UTC, para que no dependa de la zona de la maquina.
@@ -175,7 +195,7 @@ ficha_al_dia <- function(ficha, x) {
 ficha_copia <- function(x) {
   archivo <- archivo_ficha(x$capa)
   ficha <- leer_ficha(archivo)
-  if (is.null(ficha) || !ficha_al_dia(ficha, x) || is.na(fecha_ficha(ficha))) return(NULL)
+  if (is.null(ficha) || !ficha_al_dia(ficha, x)) return(NULL)
   if (!file.exists(datos_de(archivo, ficha[["md5"]]))) return(NULL)
   ficha
 }
@@ -470,7 +490,8 @@ cargar_con_cache <- function(x, bajar, refresh = FALSE) {
 #'   layer is saved. Files left by an interrupted write, and data that no
 #'   record names, are deleted at those same moments once they are more than
 #'   a day old, so as not to remove those of another session that is saving a
-#'   copy at that moment.
+#'   copy at that moment. So are copies whose record has a date that cannot be
+#'   read or is more than a day ahead, which are never used.
 #' @return \code{cache_geouy()} returns a data frame with one row per saved
 #'   layer: its name (\code{capa}), when it was saved (\code{saved}), its
 #'   number of features (\code{rows}), the size of the file in MB
@@ -530,7 +551,7 @@ capa_de_archivos <- function(archivos, carpeta) {
   capa <- base
   md <- geouy::metadata$capa
   for (b in unique(base)) {
-    ficha <- leer_ficha(file.path(carpeta, paste0(b, sufijo_ficha)))
+    ficha <- forma_de_ficha(file.path(carpeta, paste0(b, sufijo_ficha)))
     del_metadata <- md[gsub("[^A-Za-z0-9]+", "_", md) == b]
     if (!is.null(ficha)) {
       capa[base == b] <- ficha[["capa"]]

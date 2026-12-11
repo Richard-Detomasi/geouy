@@ -51,7 +51,8 @@ The copies are in the cache folder of the user that R assigns to
   layer is saved. Files left by an interrupted write, and data that no
   record names, are deleted at those same moments once they are more than
   a day old, so as not to remove those of another session that is saving a
-  copy at that moment.
+  copy at that moment. So are copies whose record has a date that cannot be
+  read or is more than a day ahead, which are never used.
 }
 \examples{
 # A folder of the session, so that the example leaves nothing behind

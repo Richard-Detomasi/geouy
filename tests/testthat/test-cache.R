@@ -373,6 +373,48 @@ test_that("un RDS que no es una capa no se usa, aunque la suma coincida", {
   expect_equal(n$n, 1)
 })
 
+test_that("una ficha con la fecha ilegible o en el futuro cuenta como rota", {
+  p <- cache_de_prueba()
+  on.exit(p$cerrar(), add = TRUE)
+  n <- bajar_falsa()
+  load_geouy("Secciones", cache = TRUE)
+  # En el futuro: con 0 dias la copia no vale nunca sin bajar la capa, y una
+  # fecha que viene de adelante la hacia pasar por recien guardada.
+  cambiar_ficha("Secciones", "fecha",
+                format(Sys.time() + 5 * 86400, "%Y-%m-%d %H:%M:%S", tz = "UTC"))
+  expect_null(ficha_copia(fila("Secciones")))
+  options(geouy.cache_days = 0)
+  expect_silent(load_geouy("Secciones", cache = TRUE))
+  expect_equal(n$n, 2)
+  # Menos de un dia adelante, como entre dos maquinas con la hora corrida, vale.
+  options(geouy.cache_days = NULL)
+  cambiar_ficha("Secciones", "fecha",
+                format(Sys.time() + 3600, "%Y-%m-%d %H:%M:%S", tz = "UTC"))
+  expect_message(load_geouy("Secciones", cache = TRUE), "Using the copy")
+  # Ilegible: no se usa, ni como respaldo, y no se lista.
+  cambiar_ficha("Secciones", "fecha", "ayer")
+  expect_null(ficha_copia(fila("Secciones")))
+  expect_equal(nrow(inventario()), 0)
+  no_se_puede_bajar()
+  expect_error(load_geouy("Secciones", cache = TRUE), "Could not read the layer from")
+  # La poda la saca con sus datos pasado el dia, como a los demas restos.
+  podar_cache()
+  expect_length(list.files(p$carpeta), 2)
+  Sys.setFileTime(list.files(p$carpeta, full.names = TRUE), Sys.time() - 2 * 86400)
+  podar_cache()
+  expect_length(list.files(p$carpeta), 0)
+  # Tambien la de una capa que ya no esta en el metadata: es de la cache por
+  # como esta escrita, no por el nombre.
+  vieja <- fila("Secciones")
+  vieja$capa <- "Capa dada de baja"
+  with_mocked_bindings(guardar_copia(capa_chica(), vieja),
+                       podar_cache = function(...) invisible(character()))
+  cambiar_ficha("Capa dada de baja", "fecha", "2026-13-45 99:99:99")
+  Sys.setFileTime(list.files(p$carpeta, full.names = TRUE), Sys.time() - 2 * 86400)
+  podar_cache()
+  expect_length(list.files(p$carpeta), 0)
+})
+
 test_that("una suma que no tiene forma de suma invalida la ficha", {
   p <- cache_de_prueba()
   on.exit(p$cerrar(), add = TRUE)

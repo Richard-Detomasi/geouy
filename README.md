@@ -265,7 +265,7 @@ If you work with geographic data of Uruguay and want to add your function or dat
 
 To cite `geouy` in publications, please use:
 
-Detomasi, Richard and Lucas, Sebastián (2026). "geouy: Geographic Information of Uruguay". R package version 0.3.0.
+Detomasi, Richard and Lucas, Sebastián (2026). "geouy: Geographic Information of Uruguay". R package version 0.3.1.
 URL: https://github.com/Richard-Detomasi/geouy.
   
 A BibTeX entry for LaTeX users is:
@@ -275,7 +275,7 @@ A BibTeX entry for LaTeX users is:
   title = {geouy: Geographic Information of Uruguay},
   author = {Richard Detomasi and Sebastián Lucas},
   year = {2026},
-  version = {0.3.0},
+  version = {0.3.1},
   url = {https://github.com/Richard-Detomasi/geouy}
 }
 

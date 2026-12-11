@@ -1,5 +1,48 @@
 *log history of geouy package development*
 
+## geouy v0.3.1
+
+### Cache of layers
+
+* `load_geouy()` gains the arguments `cache` and `refresh`. With `cache = TRUE`
+  the layer is saved in the cache folder of the user the first time it is
+  loaded, and read from there afterwards, also without an internet connection.
+  The copy is used for 30 days (`options(geouy.cache_days = )` changes it);
+  after that the layer is downloaded again, and if the download fails the old
+  copy is used, with a warning. `refresh = TRUE` downloads it again at any
+  time, and stops with an error if it cannot. The cache is off by default, and
+  `options(geouy.cache = TRUE)` turns it on for the session.
+* New functions `cache_geouy()`, which lists the saved copies, and
+  `clear_cache_geouy()`, which deletes them.
+
+### Loading layers
+
+* `Educacion secundaria` and `UTU` can be loaded again. They were downloaded
+  from a folder of the MIDES map portal that only holds what someone exports,
+  and had been returning a 404 error since October 2026. They now come from
+  the WFS of the same server, and declare `id` as their code and `nombre` as
+  their name, so `where_uy()` works with them. Their columns are named as the
+  WFS names them.
+* Eight layers that MIDES no longer publishes were removed: `Colegios privados
+  N0a3`, `Jardines de infantes`, `Escuelas con N3`, `Educacion especial`,
+  `Centros de lenguas extranjeras`, `Centros educativos comunitarios`,
+  `Atencion al usuario del MSP` and `Atencion a victimas del terrorismo de
+  Estado`. They came from that same folder and the WFS has no replacement for
+  them. Asking for one of them used to fail with a download error; now
+  `load_geouy()` says that the name is not in `metadata`.
+* The layer `Zonas URB INT 2004` was removed, from `metadata` and from the
+  units that `add_geom()` accepts: the server only has 6 of its zones, all of
+  them in one segment.
+* When there is no internet connection, the error of `load_geouy()` no longer
+  shows the call in front of the message.
+* `load_geouy()` no longer warns that the folder given in `folder` does not
+  exist when it is about to create it.
+
+### Package
+
+* The help pages of `loc_agr_ine`, `uy_deptos_grid` and `mvd_barrios_grid` now
+  say where the data come from.
+
 ## geouy v0.3.0
 
 First version since the package was archived on CRAN in 2025.

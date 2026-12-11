@@ -1,7 +1,7 @@
 Type: Package
 Package: geouy
 Title: Geographic Information of Uruguay
-Version: 0.3.0
+Version: 0.3.1
 Authors@R: c(
     person("Richard", "Detomasi", email = "richard.detomasi@gmail.com",
            role = c("aut", "cre", "cph"),

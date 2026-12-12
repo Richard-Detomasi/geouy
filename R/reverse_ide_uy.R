@@ -14,7 +14,8 @@
 #'   with the address variables appended (address, nomVia, tip_via, portalNumber, letra, 
 #' postalCode, localidad, departamento, manzana, solar and km)
 #' @export
-#' @details https://direcciones.ide.uy/swagger-ui.html#/Geocode
+#' @details The address service is documented at
+#'   \url{https://direcciones.ide.uy/swagger-ui.html#/Geocode}.
 #' @examples
 #'\donttest{
 #' x <- data.frame(lat = -34.77882, lon = -56.06476)
@@ -35,7 +36,7 @@ reverse_ide_uy <- function(x, details = FALSE) {
   for (i in seq_len(nrow(x))) {
     p <- glue::glue("https://direcciones.ide.uy/api/v1/geocode/reverse?latitud={x[i,'lat']}&limit=1&longitud={x[i,'lon']}") %>% 
       stringr::str_replace_all(" ", "%20") 
-    p <- suppressWarnings(fromJSON(paste(readLines(p), collapse=""))[[1]])
+    p <- consultar_direcciones(p, glue::glue("the coordinates lat {x[i, 'lat']}, lon {x[i, 'lon']}"))
     x[i, "address"] <- ifelse(is.null(p$address), NA, p$address)
     x[i, "nomVia"] <- ifelse(is.null(p$nomVia), NA, p$nomVia)  
     x[i, "tip_via"] <- ifelse(is.null(p$tip_via), NA, p$tip_via)       

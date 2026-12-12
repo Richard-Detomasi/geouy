@@ -89,6 +89,38 @@ test_that("los avisos del intento que anda siguen saliendo", {
   expect_equal(r, "ok")
 })
 
+test_that("el error de una lectura junta sus avisos, sin repetirlos y con tope", {
+  falla <- function(expr) {
+    tryCatch(suppressWarnings(descarga_o_falla(expr, "Prueba", "https://x.uy/ows")),
+             error = conditionMessage)
+  }
+  # Sin avisos no hay causa dicha, y va la frase generica.
+  m <- falla(stop("Cannot open."))
+  expect_match(m, "The server may be down", fixed = TRUE)
+  expect_match(m, "Details: Cannot open.", fixed = TRUE)
+  # Con avisos, la causa es la de ellos: van al detalle en el orden en que
+  # salieron, una vez cada uno, y sin el que el error ya dice.
+  m <- falla({
+    warning("causa uno")
+    warning("causa dos")
+    warning("causa uno")
+    stop("Cannot open: causa dos.")
+  })
+  expect_false(grepl("may be down", m, fixed = TRUE))
+  expect_match(m, "Details: Cannot open: causa dos.\ncausa uno$")
+  # Mas de cinco avisos distintos: los cinco primeros y la cuenta del resto.
+  m <- falla({
+    for (i in 1:7) warning(paste("aviso", i))
+    stop("Cannot open.")
+  })
+  expect_match(m, "aviso 5\n... and 2 more warnings$")
+  expect_false(grepl("aviso 6", m, fixed = TRUE))
+  # Si la lectura anda, sus avisos siguen su camino y el valor vuelve.
+  expect_warning(r <- descarga_o_falla({ warning("aviso suelto"); 1 }, "Prueba", "https://x.uy/ows"),
+                 "aviso suelto")
+  expect_equal(r, 1)
+})
+
 test_that("con warn = 2 el reintento sigue andando", {
   tres_intentos()
   local_mocked_bindings(esperar = function(s) NULL)

@@ -1,3 +1,42 @@
+## Resubmission after the review of 2026-12-11
+
+The review of 0.3.0 on 2026-12-11 asked to replace `\dontrun{}` with
+`\donttest{}` in the example of `tiles_geouy()`, which downloads data. It is
+now in `\donttest{}`, inside `try()`, and reports with `message()` when the
+service does not answer. It downloads one orthophoto tile of 8.8 MB, instead of
+the 66.7 MB tile of the previous example.
+
+The version goes from 0.3.0 to 0.3.1, since the policy prefers a new version
+number for each submission.
+
+Changes since the submission of 0.3.0:
+
+* Nine layers were removed from `metadata`: eight that the MIDES no longer
+  publishes, and `Zonas URB INT 2004`, of which the server only has 6 zones.
+  Two other MIDES layers, `Educacion secundaria` and `UTU`, are now read from
+  its WFS.
+* `load_geouy()` gains an optional cache, off by default (`cache = FALSE`).
+  When it is turned on, the layers are saved in
+  `tools::R_user_dir("geouy", "cache")`, and the package manages that folder.
+  The first time the cache is used in a session and each time a layer is
+  saved, it deletes copies saved more than 90 days ago, or more than the days
+  of `geouy.cache_days` if that is more, and copies of layers that are no
+  longer in `metadata` or that it now defines differently. Files left by an
+  interrupted write are deleted at those same moments once they are more than
+  a day old, so as not to remove those of another session that is saving at
+  that moment. It only deletes files with the names it gives them, and
+  `clear_cache_geouy()` deletes all the copies. No example, test or vignette
+  uses the user's cache folder: the example of `cache_geouy()` and the tests
+  use folders under `tempdir()`. `R CMD check --as-cran --run-donttest` with
+  `HOME` set to an empty folder leaves nothing in it, and with a cache folder
+  already in place under `HOME` leaves it as it was.
+* The examples that download data now download light layers, so that each one
+  takes a few seconds; the example of `load_geouy()` took more than a minute.
+* `geocode_ide_uy()` and `reverse_ide_uy()` stop with an informative message
+  when the address service does not answer.
+* The DOI link of the README pointed to an address of Zenodo that no longer
+  resolves (the URL check reported it as 404); it now points to doi.org.
+
 ## Resubmission after the review of 2026-11-04
 
 This resubmission addresses the review of 2026-11-04:
@@ -77,26 +116,17 @@ In this version:
     X-CRAN-Comment: Archived on 2025-08-20 as issues were not corrected
       despite reminders.
 
-With `--run-donttest` there can be a second NOTE, for the examples that take
-more than 5 seconds: those that download data depend on the response time of
-the remote servers. In our runs from Uruguay, `load_geouy()` took between 2 and
-6 seconds of CPU and between 20 and 45 seconds of elapsed time; on the GitHub
-Actions runners, all the examples in `\donttest{}` together took between 2 and
-4 minutes of elapsed time.
-
-## Example in \dontrun{}
-
-The example of `tiles_geouy()` is the only one in `\dontrun{}`. The function
-downloads whole orthophoto tiles before cropping them, and a tile weighs from
-3 MB to 1.3 GB depending on the flight and the format. `\donttest{}` would
-still run it in the checks with `--run-donttest`.
+With `--run-donttest`, no example takes more than 5 seconds in our runs from
+Uruguay: the longest is `tiles_geouy()`, with 1.9 seconds of CPU and 3.3 of
+elapsed time, and all of them together take 13 seconds of CPU and 23 of
+elapsed time. Those that download data depend on the response time of the
+remote servers. Without network access the check also gives no errors or
+warnings: the examples report the failure with `message()`.
 
 ## Test environments
 
-* local: Pop!_OS 22.04 (Ubuntu-based), R 4.6.2, with `--as-cran --run-donttest`
-* GitHub Actions: ubuntu-latest (R-devel, release, oldrel-1), macOS (release)
-  and Windows (release), with `--as-cran`, which also runs the examples in
-  `\donttest{}`
+* local: Pop!_OS 22.04 (Ubuntu-based), R 4.6.2, with
+  `--as-cran --run-donttest`, with and without network access
 
 ## Downstream dependencies
 

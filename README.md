@@ -8,7 +8,7 @@
 [![Project Status: Active – The project has reached a stable, usable state and is being actively developed.](https://www.repostatus.org/badges/latest/active.svg)](https://www.repostatus.org/#active)
 [![R build status](https://github.com/Richard-Detomasi/geouy/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/Richard-Detomasi/geouy/actions/workflows/R-CMD-check.yaml)
 [![Codecov test coverage](https://codecov.io/gh/Richard-Detomasi/geouy/branch/master/graph/badge.svg)]( https://app.codecov.io/gh/Richard-Detomasi/geouy?branch=master)
-[![DOI](https://zenodo.org/badge/229800365.svg)](https://zenodo.org/badge/latestdoi/229800365)
+[![DOI](https://zenodo.org/badge/229800365.svg)](https://doi.org/10.5281/zenodo.3610246)
 
 <!-- badges: end -->
 
@@ -38,6 +38,14 @@ The syntax of all `geouy` functions operate one the same logic so it becomes int
 ```R
 secc <- load_geouy("Secciones")
 ```
+
+With `cache = TRUE`, the layer is saved on your computer the first time, and read from there the following ones, also without an internet connection:
+
+```R
+secc <- load_geouy("Secciones", cache = TRUE)
+```
+
+The copy is used for 30 days; after that, the layer is downloaded again, and if the server does not answer, the old copy is used, with a warning. `refresh = TRUE` downloads it again at any time, and stops with an error if it cannot. `cache_geouy()` lists the saved copies and `clear_cache_geouy()` deletes them. `options(geouy.cache = TRUE)` turns the cache on for the whole session.
 
 #### Available datasets:
 
@@ -257,7 +265,7 @@ If you work with geographic data of Uruguay and want to add your function or dat
 
 To cite `geouy` in publications, please use:
 
-Detomasi, Richard and Lucas, Sebastián (2026). "geouy: Geographic Information of Uruguay". R package version 0.3.0.
+Detomasi, Richard and Lucas, Sebastián (2026). "geouy: Geographic Information of Uruguay". R package version 0.3.1.
 URL: https://github.com/Richard-Detomasi/geouy.
   
 A BibTeX entry for LaTeX users is:
@@ -267,7 +275,7 @@ A BibTeX entry for LaTeX users is:
   title = {geouy: Geographic Information of Uruguay},
   author = {Richard Detomasi and Sebastián Lucas},
   year = {2026},
-  version = {0.3.0},
+  version = {0.3.1},
   url = {https://github.com/Richard-Detomasi/geouy}
 }
 

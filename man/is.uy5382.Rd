@@ -23,7 +23,7 @@ percentage of its geometries fall in Uruguay.
 # is.uy5382() fetches internally to compare against. The try() has to cover
 # both, since one of them failing is enough to break the example.
 resultado <- try({
-  x <- load_geouy("Uruguay")
+  x <- load_geouy("Peajes")
   is.uy5382(x)
 }, silent = TRUE)
 if (inherits(resultado, "try-error")) message(resultado) else resultado

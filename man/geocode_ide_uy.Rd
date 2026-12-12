@@ -22,7 +22,8 @@ Turns addresses into coordinates with the address service of the Spatial
 Data Infrastructure of Uruguay (IDE).
 }
 \details{
-https://direcciones.ide.uy/swagger-ui.html#/geocode,_reverse,_inversa
+The address service is documented at
+  \url{https://direcciones.ide.uy/swagger-ui.html#/geocode,_reverse,_inversa}.
 }
 \examples{
 \donttest{
@@ -35,6 +36,7 @@ if (inherits(puntos, "try-error")) message(puntos) else puntos
 \seealso{
 Other service:
 \code{\link[=add_geom]{add_geom()}},
+\code{\link[=cache_geouy]{cache_geouy()}},
 \code{\link[=load_geouy]{load_geouy()}},
 \code{\link[=reverse_ide_uy]{reverse_ide_uy()}},
 \code{\link[=tiles_geouy]{tiles_geouy()}},

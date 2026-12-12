@@ -52,7 +52,7 @@ is.uy4326 <- function(x){
 #' # is.uy32721() fetches internally to compare against. The try() has to cover
 #' # both, since one of them failing is enough to break the example.
 #' resultado <- try({
-#'   x <- load_geouy("Uruguay")
+#'   x <- load_geouy("Peajes")
 #'   is.uy32721(x)
 #' }, silent = TRUE)
 #' if (inherits(resultado, "try-error")) message(resultado) else resultado
@@ -89,7 +89,7 @@ is.uy32721 <- function(x){
 #' # is.uy5381() fetches internally to compare against. The try() has to cover
 #' # both, since one of them failing is enough to break the example.
 #' resultado <- try({
-#'   x <- load_geouy("CCZ")
+#'   x <- load_geouy("Peajes")
 #'   is.uy5381(x)
 #' }, silent = TRUE)
 #' if (inherits(resultado, "try-error")) message(resultado) else resultado
@@ -126,7 +126,7 @@ is.uy5381 <- function(x){
 #' # is.uy5382() fetches internally to compare against. The try() has to cover
 #' # both, since one of them failing is enough to break the example.
 #' resultado <- try({
-#'   x <- load_geouy("Uruguay")
+#'   x <- load_geouy("Peajes")
 #'   is.uy5382(x)
 #' }, silent = TRUE)
 #' if (inherits(resultado, "try-error")) message(resultado) else resultado

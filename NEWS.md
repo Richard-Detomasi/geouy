@@ -1,5 +1,66 @@
 *log history of geouy package development*
 
+## geouy v0.3.1
+
+### Cache of layers
+
+* `load_geouy()` gains the arguments `cache` and `refresh`. With `cache = TRUE`
+  the layer is saved in the cache folder of the user the first time it is
+  loaded, and read from there afterwards, also without an internet connection.
+  The copy is used for 30 days (`options(geouy.cache_days = )` changes it);
+  after that the layer is downloaded again, and if the download fails the old
+  copy is used, with a warning. Copies saved more than 90 days ago, or more
+  than the days of `geouy.cache_days` if that is more, are deleted, and so are
+  copies of layers that are no longer in `metadata`. `refresh = TRUE` downloads
+  it again at any time, and stops with an error if it cannot. The cache is off
+  by default, and `options(geouy.cache = TRUE)` turns it on for the session.
+* New functions `cache_geouy()`, which lists the saved copies, and
+  `clear_cache_geouy()`, which deletes them. Neither they nor the cleaning of
+  the cache touch other files in the cache folder.
+
+### Loading layers
+
+* `Educacion secundaria` and `UTU` can be loaded again. They were downloaded
+  from a folder of the MIDES map portal that only holds what someone exports,
+  and had been returning a 404 error since October 2026. They now come from
+  the WFS of the same server, and declare `id` as their code and `nombre` as
+  their name, so `where_uy()` works with them. Their columns are named as the
+  WFS names them.
+* Eight layers that MIDES no longer publishes were removed: `Colegios privados
+  N0a3`, `Jardines de infantes`, `Escuelas con N3`, `Educacion especial`,
+  `Centros de lenguas extranjeras`, `Centros educativos comunitarios`,
+  `Atencion al usuario del MSP` and `Atencion a victimas del terrorismo de
+  Estado`. They came from that same folder and the WFS has no replacement for
+  them. Asking for one of them used to fail with a download error; now
+  `load_geouy()` says that the name is not in `metadata`.
+* The layer `Zonas URB INT 2004` was removed, from `metadata` and from the
+  units that `add_geom()` accepts: the server only has 6 of its zones, all of
+  them in one segment.
+* When there is no internet connection, the error of `load_geouy()` no longer
+  shows the call in front of the message.
+* `load_geouy()` no longer warns that the folder given in `folder` does not
+  exist when it is about to create it.
+
+### Other functions
+
+* When the address service of the IDE does not answer, or answers with no
+  results, `geocode_ide_uy()` and `reverse_ide_uy()` stop with a message that
+  names the service and the address or coordinates being queried, instead of
+  `cannot open the connection` or `subscript out of bounds`.
+
+### Package
+
+* The example of `tiles_geouy()` is in `\donttest{}` instead of `\dontrun{}`,
+  so `example()` runs it: it downloads one urban tile of 8.8 MB instead of one
+  of 66.7 MB, and if the service does not answer it says so with `message()`.
+  The help page gives the measured weight of the urban tiles, about 1 to 80 MB.
+* The help pages of `loc_agr_ine`, `uy_deptos_grid` and `mvd_barrios_grid` now
+  say where the data come from.
+* The examples of `load_geouy()`, `where_uy()`, `is.uy32721()`, `is.uy5381()`
+  and `is.uy5382()` download lighter layers, so that each one takes a few
+  seconds: the one of `load_geouy()` downloaded `Secciones`, which took more
+  than a minute.
+
 ## geouy v0.3.0
 
 First version since the package was archived on CRAN in 2025.

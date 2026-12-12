@@ -14,7 +14,7 @@ tiles_geouy(x, d = NA, format = "rgb", folder = tempdir(), urban = FALSE)
 coordinates; a \code{units} object is also accepted. Default \code{NA}, which
 means no buffer, except when \code{x} is a single feature, where it defaults to 100.}
 
-\item{format}{Format of the archives to download (available: "rgb" and "rgbi"). Default "rgb". Mind the size before asking: one "rgb" tile weighs 3 to 67 MB in the urban flight and around 250 MB in the national one, and one "rgbi" tile weighs about 380 MB and 1.3 GB respectively. The whole tile is downloaded and only then cropped to x.}
+\item{format}{Format of the archives to download (available: "rgb" and "rgbi"). Default "rgb". Mind the size before asking: one "rgb" tile weighs about 1 to 80 MB in the urban flight and around 250 MB in the national one, and one "rgbi" tile weighs about 380 MB and 1.3 GB respectively. The whole tile is downloaded and only then cropped to x.}
 
 \item{folder}{Folder where are the files or be download}
 
@@ -30,21 +30,22 @@ geometries of an \code{sf} object, after the buffer given by \code{d}, and
 crops them to the bounding box of those geometries.
 }
 \examples{
-\dontrun{
-# Not run because a whole tile is downloaded, and the tile is the unit: the
-# crop to the requested area happens after the download, so asking for a
-# small area does not download less. The tile covering this point weighs
-# 66.7 MB, and that is not the worst case: an urban .jpg ranges from 3 to
-# 67 MB depending on the tile -a twentyfold spread inside one locality-
-# and a national one is around 250 MB.
-x <- data.frame(x = 577968, y = 6147753, id = 1)
+\donttest{
+# A point on the outskirts of Trinidad. Being a single point, the area is the
+# 100 m around it, inside one tile of the urban flight. The whole tile is
+# downloaded and only then cropped, so a smaller area would not download
+# less. This tile weighs 8.8 MB; most urban tiles weigh 20 to 80 MB, and
+# the lightest ones are mostly blank.
+x <- data.frame(x = 508985, y = 6288632, id = 1)
 x <- sf::st_as_sf(x, coords = c("x", "y"), crs = 32721)
-tiles_geouy(x, urban = TRUE)
+foto <- try(tiles_geouy(x, urban = TRUE), silent = TRUE)
+if (inherits(foto, "try-error")) message(foto) else foto
 }
 }
 \seealso{
 Other service:
 \code{\link[=add_geom]{add_geom()}},
+\code{\link[=cache_geouy]{cache_geouy()}},
 \code{\link[=geocode_ide_uy]{geocode_ide_uy()}},
 \code{\link[=load_geouy]{load_geouy()}},
 \code{\link[=reverse_ide_uy]{reverse_ide_uy()}},
